@@ -1,0 +1,514 @@
+---
+title: "Ab intermedio 1"
+output: html_notebook
+---
+1 Introducción:
+
+El siguiente trabajo forma parte de la evaluación final de la asignatura y tiene por objetivo el analisis de un conjunto de datos proporcionados por el doctor Kristen Gorman y la estacion de palmer en la Antartida. El conjunto de datos contiene información sobre la abundancia de diferentes especies de pingüinos en la región, así como datos sobre sus caracteristas morfológicas y el ambiente en el que habitan. El objetivo de este trabajo es analizar la relación es hacer un modelo que pueda predecir la especie de pingüino en función de las variables morfológica. 
+
+En el análisis exploratorio de los datos, se revisarán aspectos los datos faltantes, la distribución de las variables y la relación entre ellas. Se utilizarán gráficos y estadísticas descriptivas para resumir los datos y detectar patrones o tendencias, posibles desbancaos en las clases, multiplicidad entre variables, etc
+
+
+
+2 Descripcion del dataset:
+
+El dataset contiene los siguentes campos:
+
+- species: Especie de pingüino (Adelie, Chinstrap, Gentoo)
+- island: Isla donde se recolectaron los datos (Biscoe, Dream, Torgersen)
+- bill_length_mm: Longitud del pico (mm)
+- bill_depth_mm: Profundidad del pico (mm)
+- flipper_length_mm: Longitud de la aleta (mm)
+- body_mass_g = el peso del pinguino(g)
+- sex: Sexo del pingüino (Hombre, Mujer)
+
+
+
+3 Carga de librerias y datos
+```{r}
+library(palmerpenguins)
+data <- palmerpenguins::penguins
+
+```
+
+
+4 ver primeras filas
+```{r}
+head(data)
+```
+
+5 las filas se han cargado de manera correcta y compruebamos la estructura general del dataser. 
+
+
+```{r}
+str(data)
+```
+Se muestra por pantalla la estructura del dataset y los tipos de variables de cada una de las columnas.
+
+6 analisis de los datos faltantes
+
+```{r}
+library(dplyr)
+#VER FILAS CON VALORES FALTANTES
+print(sum(rowSums(is.na(data)) > 0))
+nrow(data)
+penguins[!complete.cases(penguins), ]
+
+```
+En el conjunto de datos Palmer Penguins se identificaron 11 filas con valores ausentes, lo que representa aproximadamente un 3.2% del total (344 observaciones). Dado que esta proporción es baja y los valores ausentes no se concentran en una única categoría crítica, ni siguen un patrón específico, se ha decidido eliminar estas filas, lo que permite mantener la integridad del análisis sin introducir sesgos derivados de imputaciones artificiales.
+
+7 Estaditicas descriptivas 
+```{r}
+summary(data)
+```
+tras revisar la tabla, se pueden realizar las siguentes obervaciones:
+
+- existen valores faltantes en la tabla en 2 filas en las cracterristicas morfologicas del pinguino
+y 11 en el sexo de estos
+
+- la tabla muestra una menor mustra de los pingüinos de la especie Adelie, lo que puede indicar un desbalance en los datos.
+
+- la longitud del pico y la profundidad del pico son variables que parecen estar correlacionadas, ya que a medida que aumenta la longitud del pico, también aumenta la profundidad del pico. Esto sugiere que estas dos variables pueden estar relacionadas entre sí.
+
+El conjunto en sus datos preliminares apoyan el objetivo de estudio que es la predicción de la especie de pingüino en función de las variables morfológicas. Sin embargo, es importante tener en cuenta que el análisis exploratorio de datos no proporciona una respuesta definitiva sobre la relación entre las variables y la especie de pingüino. 
+
+8 distribución de las variables numericas
+
+```{r}
+library(ggplot2)
+numeric_vars <- sapply(data, is.numeric)
+
+for (var in names(data)[numeric_vars]) {
+  hist(data[[var]], main = paste("Histograma de", var), xlab = var, col = "skyblue")
+}
+```
+En el análisis se observa si las variables del tipo numéricas tienen una distribución normal o si tienen sesgos o concentraciones de ciertos valores.
+
+En los histogramas se muestran las distribuciones de las variables numéricas relacionadas con las características morfológicas de los pinguinos:
+
+- bill_length_mm: La longitud del pico tiene una distribución con ligera asimetría hacia la derecha ya que se observa que la mayoría de las longitudes se encuentran distribuidas entre los rangos de 35 a 50 mm.
+
+- bill_depth_mm: La profundidad del pico predominante estadistribuida en torno a los 18,5mm ubicándose ligeramente por encima de la media de 17,30mm, por lo que se observa una  tendencia sesgada hacia la derecha.
+
+- body_mass_g: El peso del pingüino tiene una distribución aproximadamente normal, aunque presenta un ligero sesgo hacia la derecha. Esto sugiere que la mayoría de los pingüinos tienen pesos cercanos a la media de 4050g, pero existen especímenes con pesos más altos.
+
+el peso del pinguni tiene una concetracion principal distribuida en torno a los 4000 g, aunque también existe una concentración notable entre los rangos de 3500 a 3700 g, por lo que podemos concluir que la mayoría de los pingüinos tienen un peso cercano a la media 4050g, pero tienden a pesos inferiores a esta.
+
+- flipper_length_mm: La longitud media de la aleta de los pinguinos tiene cierta asimetria hacia la izquierda, debido a una concentracion en torno a los 190 mm, una concetracion principal distribuida en torno a los  de 190 mm, tambien existe una concetracion nmenor entre los rangos de 210 a 220 mm, por lo que podemos concluir que la mayoria de los pinguinos pertenecen a una de esas dos categorias, aunque la mayoria de los pinguinos tienen una longitud de aleta cercana a la media de 200 mm, pero tienden a longitudes inferiores a esta.
+
+
+9 distribución de los pinguinos segun su especie
+
+```{r}
+library(ggplot2)
+ggplot(data, aes(x = species)) +
+  geom_bar(fill = "skyblue") +
+  labs(title = "Distribución de especies de pingüinos", x = "Especie", y = "Frecuencia")
+
+```
+1. Descripción general
+El gráfico muestra la frecuencia de tres especies de pingüinos:
+
+Adelie
+
+Chinstrap
+
+Gentoo
+
+2. Frecuencia observada
+Adelie: Es la especie con mayor frecuencia, superando los 150 individuos.
+
+Gentoo: Segunda en cantidad, con una frecuencia cercana a los 125-130 individuos.
+
+Chinstrap: La menos representada, con una frecuencia ligeramente superior a 65.
+
+1. Diversidad de la muestra
+Se observa un desequilibrio en la cantidad de datos por especie. Esto puede deberse a:
+
+Mayor abundancia real de Adelie.
+
+Mayor facilidad de observación o muestreo de Adelie.
+
+Limitaciones geográficas o temporales al recolectar datos.
+
+2. Implicaciones ecológicas
+Este desequilibrio puede tener consecuencias si se está estudiando la biodiversidad o aspectos de conservación.
+
+Una menor representación de Chinstrap y Gentoo podría indicar hábitats más restringidos o amenazas a su población.
+
+10 ddistribucion de las especies de pinguino segun sexo.
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+# Conteo de especies por sexo
+penguins %>%
+  group_by(species, sex) %>%
+  summarise(count = n(), .groups = "drop")
+
+
+#grafico de dsitrubucion del sexo por especie
+ggplot(data = penguins, aes(x = species, fill = sex)) +
+  geom_bar(position = "dodge") +
+  labs(
+    title = "Distribución de sexo por especie de pingüinos",
+    x = "Especie",
+    y = "Frecuencia",
+    fill = "Sexo"
+  ) +
+  theme_minimal()
+```
+
+en el gráfico se puede observar que todas las especies cuentan con una distribución equilibrada entre machos y hembras, lo que sugiere que no hay un bias en cuanto al sexo en la recolección de datos, no existe un valor atípico en la distribución del sexo por especies, por lo que el sexo no es una variable que se pueda utilizar para clasificar a un pinguno dentro de una especie en particular.
+
+
+10.5 distrubucion de los pinguinos en las islas Biscoe, Dream y Torgersen segun su especie.
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+table(penguins$species, penguins$island)
+
+# Visualización con ggplot
+ggplot(penguins, aes(x = island, fill = species)) +
+  geom_bar(position = "dodge") +
+  labs(title = "Distribución de especies por isla", y = "Cantidad") +
+  theme_minimal()
+
+
+```
+En base a la la tabla de conteo y el gráfico, es posible sacar las siguientes conclusiones:
+
+- La especie Adelie es la única especie que habita en todas las islas, lo que sugiere que es la más distribuida geográficamente.
+
+-La especie Gentoo solo se encuentra en Biscoe con 119 ejemplares:
+Es la especie más numerosa en una sola isla,
+esto puede indicar que Gentoo prefiere hábitats específicos o condiciones ecológicas particulares que solo se dan en Biscoe.
+
+-La especie Chinstrap solo se encuentra en Dream:
+Con 68 ejemplares, tiene una presencia limitada a una única isla. 
+lo que sugiere un p osible aislamiento ecológico o geográfico.
+
+-El gráfico refuerza visualmente la idea de que:
+
+Gentoo domina en Biscoe
+
+Chinstrap domina en Dream
+
+Adelie es la única en Torgersen
+
+11 distribucion de las variables morfologicas por especie
+
+```{r}
+library(ggplot2)
+ggplot(data, aes(x = species, y = bill_length_mm)) +
+  geom_boxplot(fill = "skyblue") +
+  labs(title = "Boxplot de longitud del pico por especie", x = "Especie", y = "Longitud del pico (mm)")
+
+ggplot(data, aes(x = species, y = bill_depth_mm)) +
+  geom_boxplot(fill = "skyblue") +
+  labs(title = "Boxplot de profundidad del pico por especie", x = "Especie", y = "Profundidad del pico (mm)")
+
+ggplot(data, aes(x = species, y = body_mass_g)) + 
+  geom_boxplot(fill = "skyblue") +
+  labs(title = "Boxplot de peso por especie", x = "Especie", y = "Peso (g)")
+
+ggplot(data, aes(x = species, y = flipper_length_mm)) + 
+  geom_boxplot(fill = "skyblue") +
+  labs(title = "Boxplot de longitud de aleta por especie", x = "Especie", y = "Longitud de aleta (mm)")
+
+```
+
+
+
+
+en lo s boxplots se observa que las especies de pingüinos tienen diferencias significativas en sus características morfológicas. Por ejemplo, la especie Gentoo tiende a tener picos más largos y profundos, así como un mayor peso y longitud de aleta en comparación con las otras especies. La especie Chinstrap, por otro lado, tiende a tener picos más cortos y menos profundos, así como un menor peso y longitud de aleta. Estas diferencias en las características morfológicas pueden ser útiles para la clasificación de las especies de pingüinos en función de sus características físicas.
+
+En los boxplot tambien ser observa que existen valores atípicos en algunas de las variables morfológicas, lo que indica que hay pingüinos con características morfológicas, estas son:
+
+- Longitud del pico (bill_length_mm): especie Gemtoo tiene algunos valores atípicos con longitudes de pico superiores a 60 mm, lo que sugiere que hay pingüinos con picos excepcionalmente largos.
+
+- Profundidad del pico (bill_depth_mm): especie adelie tiene algunos valores atípicos con profundidades de pico superiores a 20 mm, lo que sugiere que hay pingüinos con picos excepcionalmente profundos.
+
+- Peso (body_mass_g): especie chinstrap tiene algunos valores atípicos con pesos superiores a 5000 g, lo que sugiere que hay pingüinos con pesos excepcionalmente altos cuando se los compara a pinguinos de su misma especie .
+
+- Longitud de aleta (flipper_length_mm): especie adelie tiene algunos valores atípicos con longitudes de aleta superiores a 210 mm, lo que sugiere que hay pingüinos con aletas excepcionalmente largas comparadas al resto de su misma especie.
+
+12 Correlación entre variables morfologicas
+
+```{r}
+library(corrplot)
+library(dplyr)
+
+penguins_num <- penguins %>%
+  select(where(is.numeric)) %>%
+  na.omit()
+
+cor_matrix <- cor(penguins_num)
+print(cor_matrix)
+
+corrplot(cor_matrix, method = "circle", type = "upper", tl.cex = 0.8)
+
+```
+En la matriz de correlación se observa que las variables morfológicas están correlacionadas entre sí. Por ejemplo, la longitud del pico (bill_length_mm) y la profundidad En la matriz de correlación se observa que las variables morfológicas están correlacionadas entre sí. Por ejemplo, la longitud del pico (bill_length_mm) y la profundidad del pico (bill_depth_mm) tienen una correlación positiva alta (0.87), lo que indica que a medida que aumenta la longitud del pico, también tiende a aumentar la profundidad del pico. Además, el peso del pingüino (body_mass_g) también está fuertemente correlacionado con la longitud de la aleta (flipper_length_mm) y la longitud del pico (bill_leght_mm), lo que sugiere que estas características morfológicas están relacionadas entre sí Estas correlaciones pueden ser útiles para el modelo de predicción, ya que pueden ayudar a identificar qué variables son más relevantes para predecir la especie de pingüino.
+
+
+13 Preparacion de los datos
+
+```{r}
+#eliminacion de los valores NA
+
+penguins_clean <- na.omit(penguins)
+
+
+
+```
+```{r}
+head(penguins_clean)
+```
+
+14 Selección de variables
+```{r}
+library(dplyr)
+
+numeric_vars <- sapply(penguins_clean, is.numeric)
+
+cor_matrix <- cor(penguins_clean[, numeric_vars])
+cor_matrix
+
+```
+a la hora de hacer regresiones en el modelo en base a body mass, se observa la siguente matriz de correlación:
+flipper_length_mm:
+
+-Alta correlación positiva con body_mass_g.
+
+-Debe incluirse en el modelo.
+
+2. bill_length_mm
+- Correlación moderada positiva.
+
+-Puede ser útil, pero no tan fuerte como flipper_length_mm.
+
+3. bill_depth_mm:
+- Correlación moderada negativa.
+
+Puede aportar al modelo como variable inversamente relacionada.
+ está correlacionada con otras variables, y se examininara en la 
+
+4. year
+⚪️ Correlación casi nula con body_mass_g.
+
+No aporta valor predictivo → puede eliminarse del modelo.
+
+
+
+
+15.5
+```{r}
+library(caret)
+preprocess <- preProcess(penguins_clean[, c("bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g")],
+                         method = c("center", "scale"))
+penguins_scaled <- predict(preprocess, penguins_clean)
+```
+Antes de entrenar el modelo, se aplicó un proceso de escalado y centrado a las variables numéricas del conjunto de datos. Para ello, se utilizó la función preProcess del paquete caret, especificando los métodos "center" y "scale". Esto significa que se restó la media a cada variable (centrado) y se dividió por su desviación estándar (escalado), de modo que todas las variables numéricas quedaron con media 0 y desviación estándar 1.
+
+Este paso es importante porque las redes neuronales son sensibles a las escalas de los datos. Si una variable tiene valores mucho mayores que otra, puede dominar el proceso de aprendizaje y afectar negativamente al rendimiento del modelo. Al estandarizar todas las variables, se asegura que el modelo trate a todas las características por igual, facilitando la convergencia del algoritmo de optimización y mejorando la estabilidad del entrenamiento.
+
+
+
+16 normalidad de los residuos:
+
+el modelo muestra que los residuos no siguen una distribución normal,porque hay Hay cierta desviación de la normalidad en las colas, lo que indica que los residuos no siguen perfectamente una distribución normal, pero se acercan a ella. Esto sugiere que el modelo puede ser adecuado para los datos, pero es posible que haya algunos valores atípicos o patrones no capturados por el modelo.
+
+la transformación logarítmica de la variable dependiente (body_mass_g) mejora la normalidad de los residuos, ya que la distribución de los residuos se asemeja más a una distribución normal. Esto sugiere que el modelo logarítmico puede ser más adecuado para los datos y puede mejorar la capacidad predictiva del modelo.
+
+
+
+```{r}
+penguins_scaled
+```
+
+El objetivo del modelo es clasificar las especies de pingüinos en función de sus características físicas o biológicas (como masa corporal, longitud del pico, etc.). La variable year no tiene relación directa con las características intrínsecas de los pingüinos.
+```{r}
+penguins_scaled <- penguins_scaled %>%
+  select(-year)
+
+# Verifica el resultado
+head(penguins_scaled)
+```
+
+
+```{r}
+# Convertir las islas a valores numéricos y normalizar
+penguins_scaled$island_scaled <- scale(as.numeric(as.factor(penguins_scaled$island)))[,1]
+
+# Eliminar la columna original de island
+penguins_scaled <- penguins_scaled %>%
+  select(-island)
+
+# Verificar el resultado
+head(penguins_scaled)
+unique(penguins_scaled$island_scaled)  # Para ver los valores únicos normalizados
+```
+
+
+normalizacion de los datos
+```{r}
+penguins_scaled$sex <- ifelse(penguins_scaled$sex == "male", 0, 1)
+head(penguins_scaled)
+```
+Para que los datos puedan ser utilizados en un modelo de red neuronal, es necesario que todas las variables tengan un formato numérico. En este caso, la variable sex, que originalmente era categórica con valores "male" y "female", fue transformada en una variable binaria. Se asignó el valor 0 a "male" y 1 a "female" mediante la función ifelse.
+
+Este tipo de codificación es conocida como codificación binaria y es especialmente útil cuando solo hay dos categorías posibles. Esta transformación permite que la red neuronal interprete esta variable como una entrada numérica válida, lo que es fundamental para el correcto funcionamiento del modelo durante el entrenamiento.
+
+
+particion de entrenamiento y testeo
+```{r}
+library(keras)
+set.seed(123)  
+
+# Crear índices aleatorios para entrenamiento (80%)
+train_index <- sample(1:nrow(penguins_scaled), 0.8 * nrow(penguins_scaled))
+
+# Dividir
+train_data <- penguins_scaled[train_index, ]
+test_data  <- penguins_scaled[-train_index, ]
+
+# Verifica
+nrow(train_data)
+nrow(test_data)
+
+```
+
+Antes de entrenar el modelo, se realizó una partición del conjunto de datos para separar los datos de entrenamiento y de prueba. Esta división es fundamental para poder evaluar correctamente el rendimiento del modelo con datos que no ha visto durante el entrenamiento. Para ello, se fijó una semilla aleatoria que garantiza la reproducibilidad de los resultados y se seleccionó aleatoriamente el 80% de los datos para el entrenamiento, reservando el 20% restante para la evaluación.
+
+Una vez divididos, se prepararon los conjuntos de datos para que fueran compatibles con la estructura que espera una red neuronal. Las variables predictoras se transformaron en matrices numéricas, excluyendo la variable objetivo (la especie del pingüino), ya que esta será la salida que el modelo debe predecir. Por otro lado, la variable objetivo fue transformada en una codificación categórica conocida como one-hot encoding, que convierte las clases en vectores binarios. Esta transformación es necesaria para que el modelo pueda aprender a distinguir entre varias clases y calcular correctamente la probabilidad de cada una de ellas mediante la función softmax.
+
+Con estos pasos, los datos quedaron correctamente preparados para entrenar un modelo de clasificación multiclase robusto y evaluarlo de forma adecuada.
+
+
+```{r}
+head(model.matrix(~ . -1, data = train_data %>% select(-species)))
+```
+
+
+
+particion de entrenamiento y testeo
+
+```{r}
+library(dplyr)
+x_train <- model.matrix(~ . -1, data = train_data %>% select(-species))
+colnames(x_train) <- NULL
+y_train <- to_categorical(as.integer(train_data$species) - 1)
+colnames(y_train) <- NULL
+
+x_test <- model.matrix(~ . -1, data = test_data %>% select(-species))
+colnames(x_test) <- NULL
+y_test <- to_categorical(as.integer(test_data$species) - 1)
+colnames(y_test) <- NULL
+```
+
+
+
+se usa un modelo de red neuronal debido a que el objetivo es clasificar las especies de pingüinos en función de sus características morfológicas. Las redes neuronales son especialmente adecuadas para problemas de clasificación multiclase, ya que pueden aprender patrones complejos en los datos y manejar múltiples clases de salida. Además, las redes neuronales pueden capturar interacciones no lineales entre las variables, lo que puede mejorar la precisión del modelo en comparación con otros enfoques má simples. 
+
+
+a continuación, se muestra el código para la creación del modelo de red neuronal utilizando la librería Keras en R. El modelo se compone de varias capas densas (fully connected) con funciones de activación ReLU y una capa de salida con activación softmax para la clasificación multiclase. Se compila el modelo utilizando la pérdida de entropía cruzada categórica y el optimizador Adam. Luego, se entrena el modelo con los datos de entrenamiento y se evalúa su rendimiento en el conjunto de prueba.
+
+
+
+
+Creación del modelo de red neuronal:
+Se entrena el modelo con los datos de entrenamiento durante 50 épocas, utilizando un tamaño de lote de 32 épocas y una división del 20% de los datos para validación, Esto permite al modelo aprender a clasificar las especies de pingüinos en función de sus características morfológicas.
+```{r}
+library(keras)
+
+model <- keras_model_sequential() %>%
+  layer_dense(units = 32, activation = "relu", input_shape = c(7)) %>%
+  layer_dense(units = 16, activation = "relu") %>%
+  layer_dense(units = 16, activation = "relu") %>%
+  layer_dense(units = 3, activation = "softmax")  # 3 clases de especies
+model %>% compile(
+  loss = "categorical_crossentropy",
+  optimizer = "adam",
+  metrics = c("accuracy")
+)
+
+```
+```{r}
+model %>% fit(
+  x_train,
+  y_train,  
+  epochs = 50,
+  batch_size = 32,
+  validation_split = 0.2
+)
+```
+
+
+La red neuronal implementada está diseñada para resolver un problema de clasificación multiclase, en este caso, la clasificación de pingüinos en tres especies distintas. La arquitectura propuesta se justifica de la siguiente manera:
+
+Capa de entrada:
+-El modelo toma como entrada 7 características numéricas, correspondientes a las características morfológicas como el largo del pico, masa corporal, isla, sexo, etc. por lo cual la capa de entrada estara conformada por 7 neuronas, que corresponden con el numero de variables predictoras.
+
+Capas ocultas:
+-Se han definido dos capas densas ocultas, cada una con 16 neuronas y función de activación ReLU. Esta configuración permite a la red aprender representaciones no lineales y complejas a partir de los datos de entrada:
+
+-ReLU (Rectified Linear Unit) es adecuada porque acelera el entrenamiento y reduce problemas de desvanecimiento del gradiente.
+
+-Las 16 neuronas representan una cantidad moderada y adecuada para evitar tanto el sobreajuste como la subcapacidad en problemas con pocos datos como el presente caso.
+
+Capa de salida (units = 3, activation = "softmax"):
+La capa de salida tiene 3 neuronas, correspondientes a las tres clases de especies de pingüinos, la función softmax se utiliza debido a que:
+
+-Genera una distribución de probabilidad sobre las clases.
+
+-Es la función estándar para clasificación multiclase, permitiendo interpretar la salida como la probabilidad de pertenecer a cada clase.
+
+Compilación del modelo:
+
+-La función de pérdida elegida es categorical_crossentropy, que es adecuada cuando se utiliza codificación one-hot en los labels para una clasificación multiclase.
+
+-El optimizador "adam" combina eficiencia y rendimiento, siendo una elección robusta y común para problemas supervisados.
+
+-Se evalúa el rendimiento usando la métrica de precisión ("accuracy"), debido a que representa en los modelos de clasificación, la proporción de predicciones correctas sobre el total de predicciones realizadas, lo cual es relevante para evaluar la efectividad del modelo en clasificar correctamente las especies de pingüinos-
+
+
+Entrenamiento:
+
+-Se entrena durante 50 épocas con un tamaño de lote (batch_size) de 32, una configuración estándar que ofrece buen equilibrio entre velocidad y precisión del entrenamiento.
+
+-Se reserva un 20% de los datos de entrenamiento para validación (validation_split = 0.2), lo cual permite monitorear el rendimiento del modelo en datos no vistos durante el entrenamiento y detectar sobreajuste. 
+ 
+ 
+-Debido a la alta exactitud del modelo de un 97% , se puede concluir que el modelo ha aprendido a clasificar las especies de pingüinos en función de sus características morfológicas. La precisión del modelo en el conjunto de prueba indica que el modelo es capaz de generalizar bien a nuevos datos y clasificar correctamente las especies de pingüinos.
+
+
+
+
+```{r}
+results <- model %>% evaluate(x_test, y_test)
+print(results)
+ 
+```
+
+se muestran los resultados de la evaluación del modelo en el conjunto de prueba, incluyendo la pérdida y la precisión. La precisión indica qué tan bien el modelo clasifica las especies de pingüinos en el conjunto de prueba. Un valor de precisión más alto indica un mejor rendimiento del modelo.
+```{r}
+predicciones_prob <- model %>% predict(x_test)
+predicciones_prob
+```
+
+
+
+
+
+Instalación de Keras
+```{r}
+library(keras)
+install_keras(method = "virtualenv", restart = TRUE)
+
+```
+
+
